@@ -14,6 +14,7 @@ from PySide6.QtGui import QAction, QIcon, QPainter, QPixmap, QRegion, QTransform
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon, QWidget
 
 
+PET_NAME = "Murphy"
 SCALE = 2  # Positive integer. The supplied frames are 96 x 96 pixels.
 ANIMATION_FPS = 6
 WALK_SPEED = 55  # Logical screen pixels per second.
@@ -112,7 +113,7 @@ class Pet(QWidget):
                          | Qt.WindowType.WindowDoesNotAcceptFocus)
         self.app = app
         self.frames = frames
-        self.setWindowTitle("Murphy Desktop Pet")
+        self.setWindowTitle(f"{PET_NAME} Desktop Pet")
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
@@ -146,7 +147,7 @@ class Pet(QWidget):
         icon = QIcon(self.frames.get("idle", next(iter(self.frames.values())))[0])
         self.app.setWindowIcon(icon)
         self.tray = QSystemTrayIcon(icon, self)
-        self.tray.setToolTip("Murphy — right-click for controls")
+        self.tray.setToolTip(f"{PET_NAME} — right-click for controls")
         self.tray_menu = QMenu()
         self.show_action = self.tray_menu.addAction("Show Pet", self.show_pet)
         self.hide_action = self.tray_menu.addAction("Hide Pet", self.hide_pet)
@@ -320,7 +321,7 @@ def main():
     if sys.platform == "darwin":
         os.environ["QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM"] = "1"
     app = QApplication(sys.argv)
-    app.setApplicationName("Murphy")
+    app.setApplicationName(PET_NAME)
     app.setQuitOnLastWindowClosed(False)
     hide_macos_dock_icon()
     image_path = args.image or APP_DIR / "pet.png"
@@ -330,10 +331,10 @@ def main():
         QMessageBox.critical(None, "Cannot load pet image", str(error))
         return 1
     if not frames:
-        QMessageBox.critical(None, "Murphy cannot start", f"No usable numbered PNGs found in\n{SPRITES_DIR}")
+        QMessageBox.critical(None, f"{PET_NAME} cannot start", f"No usable numbered PNGs found in\n{SPRITES_DIR}")
         return 1
     if not QSystemTrayIcon.isSystemTrayAvailable():
-        QMessageBox.critical(None, "Murphy cannot start", "A system tray or menu bar is required for Show, Hide and Quit.")
+        QMessageBox.critical(None, f"{PET_NAME} cannot start", "A system tray or menu bar is required for Show, Hide and Quit.")
         return 1
     pet = Pet(app, frames)
     pet.show_pet()

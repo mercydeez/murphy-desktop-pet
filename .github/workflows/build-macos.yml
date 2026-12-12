@@ -1,0 +1,45 @@
+name: Build portable macOS pet
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install universal Python
+        run: |
+          curl --fail --location --output /tmp/python.pkg https://www.python.org/ftp/python/3.12.10/python-3.12.10-macos11.pkg
+          pkgutil --check-signature /tmp/python.pkg
+          sudo installer -pkg /tmp/python.pkg -target /
+          /Library/Frameworks/Python.framework/Versions/3.12/bin/python3 -m venv .venv
+          .venv/bin/python -m pip install 'PySide6==6.8.3' 'pyinstaller==6.22.3'
+      - name: Run regressions and build
+        env:
+          MACOSX_DEPLOYMENT_TARGET: '12.0'
+        run: |
+          .venv/bin/python -m unittest discover -s tests
+          .venv/bin/python -m PyInstaller --noconfirm packaging/CatPet.spec
+          lipo -archs 'dist/Cat Pet.app/Contents/MacOS/CatPet'
+          codesign --verify --deep --strict 'dist/Cat Pet.app'
+      - name: Verify packaged controls and clean exit
+        run: |
+          cp -R sprites dist/sprites
+          .venv/bin/python - <<'PY'
+          import subprocess
+          result = subprocess.run(['dist/Cat Pet.app/Contents/MacOS/CatPet', '--smoke-test'], timeout=30)
+          assert result.returncode == 0, result.returncode
+          print('Packaged app launch, menu actions and Quit passed.')
+          PY
+      - name: Archive Mac bundle preserving permissions and links
+        run: ditto -c -k --keepParent 'dist/Cat Pet.app' CatPet-macOS.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CatPet-macOS-universal
+          path: CatPet-macOS.zip
+          retention-days: 7
